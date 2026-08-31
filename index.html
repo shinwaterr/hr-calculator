@@ -1,0 +1,714 @@
+<title>인적자본 재무지표 계산기</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap">
+<style>
+  :root{
+    --bg:#eef1ee;
+    --surface:#ffffff;
+    --surface-alt:#e4e9e3;
+    --ink:#16232a;
+    --ink-muted:#5b6a65;
+    --ink-faint:#8b9791;
+    --accent:#1f5d50;
+    --accent-strong:#123c33;
+    --accent-soft:#dbe8e2;
+    --gold:#a9812f;
+    --negative:#a1432f;
+    --border:#d3d9d0;
+    --border-strong:#b7c0b4;
+    --shadow: 0 1px 2px rgba(20,30,25,0.06), 0 8px 24px -16px rgba(20,30,25,0.18);
+  }
+  @media (prefers-color-scheme: dark){
+    :root:not([data-theme="light"]){
+      --bg:#0f1613;
+      --surface:#161f1c;
+      --surface-alt:#1c2622;
+      --ink:#e8eee9;
+      --ink-muted:#98a69f;
+      --ink-faint:#6c7a73;
+      --accent:#57bfa2;
+      --accent-strong:#8fd8c1;
+      --accent-soft:#1e3630;
+      --gold:#d9b25c;
+      --negative:#e0876c;
+      --border:#2a3733;
+      --border-strong:#3b4a44;
+      --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 12px 28px -16px rgba(0,0,0,0.5);
+    }
+  }
+  :root[data-theme="dark"]{
+    --bg:#0f1613;
+    --surface:#161f1c;
+    --surface-alt:#1c2622;
+    --ink:#e8eee9;
+    --ink-muted:#98a69f;
+    --ink-faint:#6c7a73;
+    --accent:#57bfa2;
+    --accent-strong:#8fd8c1;
+    --accent-soft:#1e3630;
+    --gold:#d9b25c;
+    --negative:#e0876c;
+    --border:#2a3733;
+    --border-strong:#3b4a44;
+    --shadow: 0 1px 2px rgba(0,0,0,0.3), 0 12px 28px -16px rgba(0,0,0,0.5);
+  }
+
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"IBM Plex Sans KR","Pretendard",-apple-system,"Malgun Gothic",sans-serif;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  .num{font-family:"IBM Plex Mono",ui-monospace,SFMono-Regular,monospace;font-variant-numeric:tabular-nums;}
+
+  .page{
+    max-width:780px;
+    margin:0 auto;
+    padding:40px 20px 80px;
+  }
+
+  header.masthead{
+    border-bottom:2px solid var(--ink);
+    padding-bottom:20px;
+    margin-bottom:24px;
+  }
+  .eyebrow{
+    font-size:12px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    color:var(--accent);
+    font-weight:600;
+    margin:0 0 8px;
+  }
+  h1{
+    font-size:26px;
+    font-weight:700;
+    margin:0 0 8px;
+    letter-spacing:-0.01em;
+    text-wrap:balance;
+  }
+  .lede{
+    color:var(--ink-muted);
+    font-size:14.5px;
+    margin:0;
+    max-width:60ch;
+  }
+
+  /* summary strip */
+  .summary{
+    display:grid;
+    grid-template-columns:repeat(3,1fr);
+    gap:1px;
+    background:var(--border);
+    border:1px solid var(--border);
+    border-radius:10px;
+    overflow:hidden;
+    margin-bottom:28px;
+    box-shadow:var(--shadow);
+  }
+  .summary-tile{
+    background:var(--surface);
+    padding:16px 16px 14px;
+    display:flex;
+    flex-direction:column;
+    gap:6px;
+    min-width:0;
+  }
+  .summary-tile .label{
+    font-size:11.5px;
+    color:var(--ink-muted);
+    font-weight:500;
+    letter-spacing:0.01em;
+  }
+  .summary-tile .value{
+    font-size:21px;
+    font-weight:600;
+    color:var(--ink-faint);
+    white-space:nowrap;
+    overflow:hidden;
+    text-overflow:ellipsis;
+  }
+  .summary-tile .value.filled{ color:var(--accent-strong); }
+  .summary-tile .unit{font-size:12px;font-weight:500;color:var(--ink-muted);margin-left:2px;}
+
+  /* tabs */
+  .tabs{
+    display:flex;
+    gap:4px;
+    border-bottom:1px solid var(--border);
+    margin-bottom:24px;
+  }
+  .tab-btn{
+    appearance:none;
+    background:none;
+    border:none;
+    border-bottom:2px solid transparent;
+    color:var(--ink-muted);
+    font-family:inherit;
+    font-size:14px;
+    font-weight:600;
+    padding:10px 4px 12px;
+    margin-right:22px;
+    cursor:pointer;
+    transition:color .15s ease, border-color .15s ease;
+  }
+  .tab-btn:hover{ color:var(--ink); }
+  .tab-btn.active{
+    color:var(--accent-strong);
+    border-bottom-color:var(--accent);
+  }
+  .tab-btn:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+
+  .panel{ display:none; }
+  .panel.active{ display:block; animation:fade .18s ease; }
+  @media (prefers-reduced-motion: reduce){ .panel.active{ animation:none; } }
+  @keyframes fade{ from{opacity:0; transform:translateY(2px);} to{opacity:1; transform:none;} }
+
+  .card{
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:12px;
+    padding:24px;
+    box-shadow:var(--shadow);
+  }
+  .card + .card{ margin-top:16px; }
+
+  .formula{
+    font-family:"IBM Plex Mono",monospace;
+    font-size:13px;
+    color:var(--accent-strong);
+    background:var(--accent-soft);
+    border:1px solid var(--border);
+    border-radius:8px;
+    padding:10px 14px;
+    margin:0 0 20px;
+    overflow-x:auto;
+    white-space:nowrap;
+  }
+
+  .field-grid{
+    display:grid;
+    grid-template-columns:1fr 1fr;
+    gap:16px;
+    margin-bottom:4px;
+  }
+  @media (max-width:520px){ .field-grid{ grid-template-columns:1fr; } }
+
+  .field{ display:flex; flex-direction:column; gap:6px; }
+  .field label{
+    font-size:12.5px;
+    font-weight:500;
+    color:var(--ink-muted);
+  }
+  .input-wrap{
+    display:flex;
+    align-items:center;
+    border:1px solid var(--border-strong);
+    border-radius:8px;
+    background:var(--bg);
+    overflow:hidden;
+    transition:border-color .15s ease, box-shadow .15s ease;
+  }
+  .input-wrap:focus-within{
+    border-color:var(--accent);
+    box-shadow:0 0 0 3px var(--accent-soft);
+  }
+  .input-wrap input{
+    flex:1;
+    min-width:0;
+    border:none;
+    background:transparent;
+    padding:10px 4px 10px 12px;
+    font-family:"IBM Plex Mono",monospace;
+    font-size:14.5px;
+    color:var(--ink);
+    font-variant-numeric:tabular-nums;
+  }
+  .input-wrap input:focus{ outline:none; }
+  .input-wrap .suffix{
+    font-size:12.5px;
+    color:var(--ink-muted);
+    padding-right:12px;
+    white-space:nowrap;
+  }
+  input::placeholder{ color:var(--ink-faint); }
+  input[type=number]::-webkit-outer-spin-button,
+  input[type=number]::-webkit-inner-spin-button{ -webkit-appearance:none; margin:0; }
+  input[type=number]{ -moz-appearance:textfield; }
+
+  .divider{ height:1px; background:var(--border); margin:22px 0; }
+
+  .result{
+    display:flex;
+    align-items:baseline;
+    justify-content:space-between;
+    gap:12px;
+    border:1px solid var(--border);
+    border-radius:10px;
+    padding:16px 18px;
+    background:var(--surface-alt);
+    flex-wrap:wrap;
+  }
+  .result .r-label{
+    font-size:13.5px;
+    font-weight:600;
+    color:var(--ink);
+  }
+  .result .r-value{
+    font-family:"IBM Plex Mono",monospace;
+    font-size:26px;
+    font-weight:600;
+    color:var(--ink-faint);
+    font-variant-numeric:tabular-nums;
+  }
+  .result .r-value.filled{ color:var(--gold); }
+  .result .r-unit{ font-size:14px; font-weight:500; margin-left:4px; color:var(--ink-muted); }
+  .note{
+    font-size:12.5px;
+    color:var(--ink-muted);
+    margin:10px 2px 0;
+  }
+  .result-row{ display:flex; flex-direction:column; gap:10px; }
+
+  /* table (biz unit calculator) */
+  table.biz{
+    width:100%;
+    border-collapse:collapse;
+    font-size:14px;
+  }
+  table.biz th{
+    text-align:left;
+    font-size:11.5px;
+    font-weight:600;
+    color:var(--ink-muted);
+    letter-spacing:0.02em;
+    text-transform:uppercase;
+    padding:0 8px 8px;
+    border-bottom:1px solid var(--border-strong);
+  }
+  table.biz td{
+    padding:8px 8px;
+    border-bottom:1px solid var(--border);
+    vertical-align:middle;
+  }
+  table.biz tr:last-child td{ border-bottom:none; }
+  table.biz input[type=text],
+  table.biz input[type=number]{
+    width:100%;
+    border:1px solid var(--border-strong);
+    border-radius:6px;
+    background:var(--bg);
+    padding:7px 8px;
+    font-size:13.5px;
+    color:var(--ink);
+    font-family:"IBM Plex Sans KR",sans-serif;
+  }
+  table.biz input[type=number]{ font-family:"IBM Plex Mono",monospace; font-variant-numeric:tabular-nums; }
+  table.biz input:focus{ outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft); }
+  .per-cap-cell{ min-width:120px; }
+  .per-cap-value{
+    font-family:"IBM Plex Mono",monospace;
+    font-weight:600;
+    font-size:14px;
+    color:var(--ink-faint);
+  }
+  .per-cap-value.filled{ color:var(--accent-strong); }
+  .bar-track{
+    height:4px;
+    border-radius:2px;
+    background:var(--surface-alt);
+    margin-top:5px;
+    overflow:hidden;
+  }
+  .bar-fill{
+    height:100%;
+    background:var(--accent);
+    width:0%;
+    transition:width .2s ease;
+  }
+  .row-remove{
+    background:none;
+    border:1px solid var(--border-strong);
+    color:var(--ink-muted);
+    border-radius:6px;
+    width:28px;
+    height:28px;
+    font-size:15px;
+    line-height:1;
+    cursor:pointer;
+    transition:border-color .15s, color .15s;
+  }
+  .row-remove:hover{ border-color:var(--negative); color:var(--negative); }
+  .table-actions{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:14px;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  .add-row-btn{
+    background:none;
+    border:1px dashed var(--border-strong);
+    color:var(--accent-strong);
+    font-family:inherit;
+    font-size:13px;
+    font-weight:600;
+    padding:8px 14px;
+    border-radius:8px;
+    cursor:pointer;
+    transition:border-color .15s, background .15s;
+  }
+  .add-row-btn:hover{ border-color:var(--accent); background:var(--accent-soft); }
+
+  .summary-line{
+    display:flex;
+    gap:22px;
+    flex-wrap:wrap;
+    font-size:13px;
+    color:var(--ink-muted);
+  }
+  .summary-line b{ color:var(--ink); font-family:"IBM Plex Mono",monospace; font-weight:600; }
+
+  footer{
+    margin-top:32px;
+    font-size:12px;
+    color:var(--ink-faint);
+    text-align:center;
+  }
+</style>
+
+<div class="page">
+  <header class="masthead">
+    <p class="eyebrow">HR Finance Toolkit</p>
+    <h1>인적자본 재무지표 계산기</h1>
+    <p class="lede">HCROI · 사업부별 인당 매출 · 매출 대비 인건비 — 세 가지 지표를 한 화면에서 계산합니다. 입력 단위는 억원 기준입니다.</p>
+  </header>
+
+  <div class="summary">
+    <div class="summary-tile">
+      <span class="label">HCROI</span>
+      <span class="value" id="sum-hcroi">—</span>
+    </div>
+    <div class="summary-tile">
+      <span class="label">평균 인당 매출<span class="unit">(억원/인)</span></span>
+      <span class="value" id="sum-percap">—</span>
+    </div>
+    <div class="summary-tile">
+      <span class="label">매출 대비 인건비</span>
+      <span class="value" id="sum-ratio">—</span>
+    </div>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button class="tab-btn active" data-tab="hcroi" role="tab" aria-selected="true">HCROI</button>
+    <button class="tab-btn" data-tab="percap" role="tab" aria-selected="false">사업부별 인당 매출</button>
+    <button class="tab-btn" data-tab="ratio" role="tab" aria-selected="false">매출 대비 인건비</button>
+  </div>
+
+  <!-- HCROI -->
+  <section class="panel active" id="panel-hcroi">
+    <div class="card">
+      <p class="formula">HCROI = [ 매출액 − (총영업비용 − 총인건비) ] ÷ 총인건비</p>
+      <div class="field-grid">
+        <div class="field">
+          <label for="h-revenue">매출액</label>
+          <div class="input-wrap">
+            <input type="number" id="h-revenue" inputmode="decimal" placeholder="0" min="0">
+            <span class="suffix">억원</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="h-opex">총영업비용</label>
+          <div class="input-wrap">
+            <input type="number" id="h-opex" inputmode="decimal" placeholder="0" min="0">
+            <span class="suffix">억원</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="h-labor">총인건비</label>
+          <div class="input-wrap">
+            <input type="number" id="h-labor" inputmode="decimal" placeholder="0" min="0">
+            <span class="suffix">억원</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="result-row">
+        <div class="result">
+          <span class="r-label">부가가치액 (매출액 − 총영업비용 + 총인건비)</span>
+          <span><span class="r-value" id="h-value-added">—</span><span class="r-unit">억원</span></span>
+        </div>
+        <div class="result">
+          <span class="r-label">HCROI</span>
+          <span><span class="r-value" id="h-result">—</span></span>
+        </div>
+      </div>
+      <p class="note" id="h-note">총인건비 1원당 창출한 부가가치 배수입니다. 값이 클수록 인건비 투자 대비 산출이 높다는 뜻입니다.</p>
+    </div>
+  </section>
+
+  <!-- 인당 매출 -->
+  <section class="panel" id="panel-percap">
+    <div class="card">
+      <p class="formula">인당 매출 = 사업부 매출액 ÷ 사업부 인원수 (전월 기준, 억원)</p>
+
+      <div style="overflow-x:auto;">
+        <table class="biz" id="biz-table">
+          <thead>
+            <tr>
+              <th style="width:30%;">사업부</th>
+              <th style="width:22%;">매출액 (억원)</th>
+              <th style="width:18%;">인원수 (명)</th>
+              <th class="per-cap-cell">인당 매출 (억원/인)</th>
+              <th style="width:36px;"></th>
+            </tr>
+          </thead>
+          <tbody id="biz-tbody"></tbody>
+        </table>
+      </div>
+
+      <div class="table-actions">
+        <button class="add-row-btn" id="add-row">+ 사업부 추가</button>
+        <div class="summary-line">
+          <span>합계 매출액 <b id="biz-total-rev">0</b> 억원</span>
+          <span>합계 인원 <b id="biz-total-hc">0</b> 명</span>
+          <span>전체 평균 인당 매출 <b id="biz-avg">—</b> 억원/인</span>
+        </div>
+      </div>
+      <p class="note">막대는 사업부 간 인당 매출 상대 크기를 나타냅니다. 전월 실적 기준으로 입력하세요.</p>
+    </div>
+  </section>
+
+  <!-- 매출 대비 인건비 -->
+  <section class="panel" id="panel-ratio">
+    <div class="card">
+      <p class="formula">매출 대비 인건비 = 인건비 ÷ 매출액 × 100</p>
+      <div class="field-grid">
+        <div class="field">
+          <label for="r-revenue">매출액</label>
+          <div class="input-wrap">
+            <input type="number" id="r-revenue" inputmode="decimal" placeholder="0" min="0">
+            <span class="suffix">억원</span>
+          </div>
+        </div>
+        <div class="field">
+          <label for="r-labor">인건비</label>
+          <div class="input-wrap">
+            <input type="number" id="r-labor" inputmode="decimal" placeholder="0" min="0">
+            <span class="suffix">억원</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="result">
+        <span class="r-label">매출 대비 인건비</span>
+        <span><span class="r-value" id="r-result">—</span></span>
+      </div>
+      <p class="note">HCROI 탭의 매출액·총인건비와 자동으로 연동됩니다. 이 탭에서 값을 바꾸면 HCROI 탭도 함께 갱신됩니다.</p>
+    </div>
+  </section>
+
+  <footer>모든 금액은 억원 단위로 입력합니다 · 비율 지표는 단위와 무관하게 동일하게 계산됩니다</footer>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  var fmt = function(n, digits){
+    if (digits === undefined) digits = 2;
+    if (!isFinite(n)) return "—";
+    return n.toLocaleString('ko-KR', { minimumFractionDigits:0, maximumFractionDigits:digits });
+  };
+
+  function num(el){
+    var v = parseFloat(el.value);
+    return isNaN(v) ? null : v;
+  }
+
+  // ---------- Tabs ----------
+  var tabBtns = document.querySelectorAll('.tab-btn');
+  var panels = document.querySelectorAll('.panel');
+  tabBtns.forEach(function(btn){
+    btn.addEventListener('click', function(){
+      tabBtns.forEach(function(b){ b.classList.remove('active'); b.setAttribute('aria-selected','false'); });
+      panels.forEach(function(p){ p.classList.remove('active'); });
+      btn.classList.add('active');
+      btn.setAttribute('aria-selected','true');
+      document.getElementById('panel-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  // ---------- HCROI ----------
+  var hRevenue = document.getElementById('h-revenue');
+  var hOpex = document.getElementById('h-opex');
+  var hLabor = document.getElementById('h-labor');
+  var hValueAdded = document.getElementById('h-value-added');
+  var hResult = document.getElementById('h-result');
+  var sumHcroi = document.getElementById('sum-hcroi');
+
+  var rRevenue = document.getElementById('r-revenue');
+  var rLabor = document.getElementById('r-labor');
+  var rResult = document.getElementById('r-result');
+  var sumRatio = document.getElementById('sum-ratio');
+
+  var syncing = false;
+
+  function computeHcroi(){
+    var rev = num(hRevenue), opex = num(hOpex), labor = num(hLabor);
+    if (rev === null || opex === null || labor === null || labor === 0){
+      hValueAdded.textContent = "—";
+      hResult.textContent = "—";
+      hResult.classList.remove('filled');
+      sumHcroi.textContent = "—";
+      sumHcroi.classList.remove('filled');
+      return;
+    }
+    var valueAdded = rev - (opex - labor);
+    var hcroi = valueAdded / labor;
+    hValueAdded.textContent = fmt(valueAdded);
+    hResult.textContent = fmt(hcroi);
+    hResult.classList.add('filled');
+    sumHcroi.textContent = fmt(hcroi);
+    sumHcroi.classList.add('filled');
+  }
+
+  function computeRatio(){
+    var rev = num(rRevenue), labor = num(rLabor);
+    if (rev === null || labor === null || rev === 0){
+      rResult.textContent = "—";
+      rResult.classList.remove('filled');
+      sumRatio.textContent = "—";
+      sumRatio.classList.remove('filled');
+      return;
+    }
+    var ratio = (labor / rev) * 100;
+    rResult.innerHTML = fmt(ratio) + '<span class="r-unit">%</span>';
+    rResult.classList.add('filled');
+    sumRatio.textContent = fmt(ratio) + '%';
+    sumRatio.classList.add('filled');
+  }
+
+  // keep HCROI's 매출액/총인건비 and Ratio's 매출액/인건비 in sync
+  function linkFields(a, b){
+    a.addEventListener('input', function(){
+      if (syncing) return;
+      syncing = true;
+      b.value = a.value;
+      syncing = false;
+      computeHcroi();
+      computeRatio();
+    });
+    b.addEventListener('input', function(){
+      if (syncing) return;
+      syncing = true;
+      a.value = b.value;
+      syncing = false;
+      computeHcroi();
+      computeRatio();
+    });
+  }
+  linkFields(hRevenue, rRevenue);
+  linkFields(hLabor, rLabor);
+
+  hOpex.addEventListener('input', computeHcroi);
+
+  // ---------- 사업부별 인당 매출 ----------
+  var tbody = document.getElementById('biz-tbody');
+  var addRowBtn = document.getElementById('add-row');
+  var bizTotalRev = document.getElementById('biz-total-rev');
+  var bizTotalHc = document.getElementById('biz-total-hc');
+  var bizAvg = document.getElementById('biz-avg');
+  var sumPercap = document.getElementById('sum-percap');
+  var rowCount = 0;
+
+  function addBizRow(name){
+    rowCount++;
+    var tr = document.createElement('tr');
+    tr.innerHTML =
+      '<td><input type="text" class="biz-name" placeholder="사업부 ' + rowCount + '" value="' + (name || '') + '"></td>' +
+      '<td><input type="number" class="biz-rev" placeholder="0" min="0" inputmode="decimal"></td>' +
+      '<td><input type="number" class="biz-hc" placeholder="0" min="0" inputmode="decimal"></td>' +
+      '<td class="per-cap-cell">' +
+        '<span class="per-cap-value">—</span>' +
+        '<div class="bar-track"><div class="bar-fill"></div></div>' +
+      '</td>' +
+      '<td><button class="row-remove" title="행 삭제" aria-label="행 삭제">×</button></td>';
+    tbody.appendChild(tr);
+
+    tr.querySelector('.biz-rev').addEventListener('input', computeBiz);
+    tr.querySelector('.biz-hc').addEventListener('input', computeBiz);
+    tr.querySelector('.row-remove').addEventListener('click', function(){
+      tr.remove();
+      computeBiz();
+    });
+  }
+
+  function computeBiz(){
+    var rows = tbody.querySelectorAll('tr');
+    var totalRev = 0, totalHc = 0, valid = 0;
+    var perCapValues = [];
+
+    rows.forEach(function(tr){
+      var rev = parseFloat(tr.querySelector('.biz-rev').value);
+      var hc = parseFloat(tr.querySelector('.biz-hc').value);
+      var out = tr.querySelector('.per-cap-value');
+      var bar = tr.querySelector('.bar-fill');
+      if (!isNaN(rev) && !isNaN(hc) && hc > 0){
+        var perCap = rev / hc;
+        out.textContent = fmt(perCap);
+        out.classList.add('filled');
+        perCapValues.push(perCap);
+        totalRev += rev;
+        totalHc += hc;
+        valid++;
+        bar.dataset.value = perCap;
+      } else {
+        out.textContent = "—";
+        out.classList.remove('filled');
+        bar.style.width = "0%";
+        delete bar.dataset.value;
+      }
+    });
+
+    var maxPerCap = perCapValues.length ? Math.max.apply(null, perCapValues) : 0;
+    rows.forEach(function(tr){
+      var bar = tr.querySelector('.bar-fill');
+      if (bar.dataset.value !== undefined && maxPerCap > 0){
+        bar.style.width = (parseFloat(bar.dataset.value) / maxPerCap * 100) + "%";
+      }
+    });
+
+    bizTotalRev.textContent = fmt(totalRev);
+    bizTotalHc.textContent = fmt(totalHc, 0);
+
+    if (totalHc > 0){
+      var avg = totalRev / totalHc;
+      bizAvg.textContent = fmt(avg);
+      sumPercap.textContent = fmt(avg);
+      sumPercap.classList.add('filled');
+    } else {
+      bizAvg.textContent = "—";
+      sumPercap.textContent = "—";
+      sumPercap.classList.remove('filled');
+    }
+  }
+
+  addRowBtn.addEventListener('click', function(){ addBizRow(); computeBiz(); });
+
+  // seed with 3 starter rows
+  addBizRow('');
+  addBizRow('');
+  addBizRow('');
+  computeBiz();
+
+})();
+</script>
